@@ -15,7 +15,6 @@ import argparse
 import re
 import subprocess
 import sys
-from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -74,43 +73,35 @@ def solutions():
     return sorted(found, key=lambda m: (list(TRACKS).index(m["track"]), m["id"]))
 
 
+def pretty(slug):
+    return slug.replace("-", " ").capitalize()
+
+
 def render_track(items, number_label):
     has_diff = any("difficulty" in m for m in items)
-    by_cat = Counter(m.get("category", "?") for m in items)
-    head = f"**Solved: {len(items)}**"
-    if has_diff:
-        by_diff = Counter(m.get("difficulty") for m in items)
-        head += " · " + " · ".join(f"{BADGE[d]}: {by_diff.get(d, 0)}" for d in DIFFICULTIES)
-    cols = [number_label, "Title"] + (["Difficulty"] if has_diff else []) + ["Category", "Solution"]
-    lines = [
-        head, "",
-        "| Category | Solved |", "| --- | --- |",
-        *[f"| {c} | {n} |" for c, n in sorted(by_cat.items())],
-        "",
-        "| " + " | ".join(cols) + " |",
-        "|" + " --- |" * len(cols),
-    ]
+    cols = [number_label, "Problem", "Topic"] + (["Level"] if has_diff else []) + ["Code"]
+    lines = ["| " + " | ".join(cols) + " |", "|" + " :-- |" * len(cols)]
     for m in items:
         title = m.get("title", "?")
         if m.get("link"):
             title = f"[{title}]({m['link']})"
-        row = [str(m["id"]), title]
+        row = [str(m["id"]), title, pretty(m.get("category", "?"))]
         if has_diff:
             row.append(BADGE.get(m.get("difficulty", ""), "–"))
-        row += [m.get("category", "?"), f"[code]({m['path']})"]
+        row.append(f"[🐍 view]({m['path']})")
         lines.append("| " + " | ".join(row) + " |")
     return lines
 
 
 def render(items):
     if not items:
-        return "_No problems solved yet. The first one is coming soon._"
-    lines = [f"**Total solved: {len(items)}**", ""]
+        return "_Nothing solved yet. The first one is coming soon._"
+    lines = []
     for track, name in TRACKS.items():
         group = [m for m in items if m["track"] == track]
         if group:
             label = "Step" if track == "deep-path" else "#"
-            lines += [f"### {name}", "", *render_track(group, label), ""]
+            lines += [f"**{name}**: {len(group)} solved", "", *render_track(group, label), ""]
     return "\n".join(lines).rstrip()
 
 

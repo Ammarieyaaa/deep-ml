@@ -9,17 +9,30 @@ The goal is to understand every algorithm by building it myself. Each solution e
 ## Progress
 
 <!-- PROGRESS:START -->
-_No problems solved yet. The first one is coming soon._
+**Total solved: 1**
+
+### Deep-Path
+
+**Solved: 1**
+
+| Category | Solved |
+| --- | --- |
+| vectors-and-matrices | 1 |
+
+| Step | Title | Category | Solution |
+| --- | --- | --- | --- |
+| 7 | As the crow flies | vectors-and-matrices | [code](solutions/deep-path/vectors-and-matrices/0007_as_the_crow_flies.py) |
 <!-- PROGRESS:END -->
 
 ## Repo layout
 
 ```
 solutions/
-  linear-algebra/
-    0001_matrix_vector_dot_product.py
+  deep-path/                    # the guided Deep-Path track, by unit
+    vectors-and-matrices/
+      0007_as_the_crow_flies.py
+  linear-algebra/               # numbered problems, by category
   machine-learning/
-  deep-learning/
   ...
 tools/progress.py   # makes new solution files, updates this README, runs the checks
 ```
@@ -33,6 +46,8 @@ pip install numpy
 
 # 1. Start a problem (makes the file from a template and adds it to the table above)
 python tools/progress.py new 1 "Matrix-Vector Dot Product" -c linear-algebra -d easy
+#    or a Deep-Path step (number = step, category = unit)
+python tools/progress.py new 8 "Match score" -c "Vectors and Matrices" -t deep-path
 
 # 2. Solve it, paste the examples at the bottom as asserts, then run it
 python solutions/linear-algebra/0001_matrix_vector_dot_product.py

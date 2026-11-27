@@ -1,7 +1,11 @@
 """Helper for the deep-ml solutions repo.
 
 Usage:
+    # a numbered problem from deep-ml.com/problems
     python tools/progress.py new 1 "Matrix-Vector Dot Product" -c linear-algebra -d easy
+    # a step of the Deep-Path track (number = step number, category = unit)
+    python tools/progress.py new 7 "As the crow flies" -c "Vectors and Matrices" -t deep-path
+
     python tools/progress.py readme     # rebuild the progress section of README.md
     python tools/progress.py test       # run every solution (their example checks)
     python tools/progress.py check      # test + fail if README is out of date (used by CI)
@@ -18,13 +22,11 @@ ROOT = Path(__file__).resolve().parent.parent
 START, END = "<!-- PROGRESS:START -->", "<!-- PROGRESS:END -->"
 DIFFICULTIES = ["easy", "medium", "hard"]
 BADGE = {"easy": "🟢 Easy", "medium": "🟡 Medium", "hard": "🔴 Hard"}
+TRACKS = {"problems": "Problems", "deep-path": "Deep-Path"}
+FIELDS = ["track", "id", "title", "difficulty", "category", "link"]
 
 TEMPLATE = '''"""
-id: {id}
-title: {title}
-difficulty: {difficulty}
-category: {category}
-link: https://www.deep-ml.com/problems/{id}
+{header}
 
 Approach:
     TODO: explain the idea in 2-3 lines, in your own words.
@@ -55,45 +57,61 @@ def parse_header(path):
     """Read the `key: value` lines at the top of a solution's docstring."""
     meta = {}
     for line in path.read_text(encoding="utf-8").splitlines()[1:12]:
-        m = re.match(r"^(id|title|difficulty|category|link):\s*(.+)$", line.strip())
+        m = re.match(rf"^({'|'.join(FIELDS)}):\s*(.+)$", line.strip())
         if m:
             meta[m.group(1)] = m.group(2).strip()
     if "id" not in meta:
         return None
     meta["id"] = int(meta["id"])
+    meta.setdefault("track", "problems")
     meta["path"] = path.relative_to(ROOT).as_posix()
     return meta
 
 
 def solutions():
-    files = sorted((ROOT / "solutions").glob("*/*.py"))
+    files = sorted((ROOT / "solutions").rglob("*.py"))
     found = [m for m in map(parse_header, files) if m]
-    return sorted(found, key=lambda m: m["id"])
+    return sorted(found, key=lambda m: (list(TRACKS).index(m["track"]), m["id"]))
+
+
+def render_track(items, number_label):
+    has_diff = any("difficulty" in m for m in items)
+    by_cat = Counter(m.get("category", "?") for m in items)
+    head = f"**Solved: {len(items)}**"
+    if has_diff:
+        by_diff = Counter(m.get("difficulty") for m in items)
+        head += " · " + " · ".join(f"{BADGE[d]}: {by_diff.get(d, 0)}" for d in DIFFICULTIES)
+    cols = [number_label, "Title"] + (["Difficulty"] if has_diff else []) + ["Category", "Solution"]
+    lines = [
+        head, "",
+        "| Category | Solved |", "| --- | --- |",
+        *[f"| {c} | {n} |" for c, n in sorted(by_cat.items())],
+        "",
+        "| " + " | ".join(cols) + " |",
+        "|" + " --- |" * len(cols),
+    ]
+    for m in items:
+        title = m.get("title", "?")
+        if m.get("link"):
+            title = f"[{title}]({m['link']})"
+        row = [str(m["id"]), title]
+        if has_diff:
+            row.append(BADGE.get(m.get("difficulty", ""), "–"))
+        row += [m.get("category", "?"), f"[code]({m['path']})"]
+        lines.append("| " + " | ".join(row) + " |")
+    return lines
 
 
 def render(items):
     if not items:
         return "_No problems solved yet. The first one is coming soon._"
-    by_diff = Counter(m.get("difficulty", "?") for m in items)
-    by_cat = Counter(m.get("category", "?") for m in items)
-    lines = [
-        f"**Solved: {len(items)}** · "
-        + " · ".join(f"{BADGE[d]}: {by_diff.get(d, 0)}" for d in DIFFICULTIES),
-        "",
-        "| Category | Solved |",
-        "| --- | --- |",
-        *[f"| {c} | {n} |" for c, n in sorted(by_cat.items())],
-        "",
-        "| # | Problem | Difficulty | Category | Solution |",
-        "| --- | --- | --- | --- | --- |",
-    ]
-    for m in items:
-        diff = BADGE.get(m.get("difficulty", ""), m.get("difficulty", "?"))
-        lines.append(
-            f"| {m['id']} | [{m.get('title', '?')}]({m.get('link', '')}) | {diff} "
-            f"| {m.get('category', '?')} | [code]({m['path']}) |"
-        )
-    return "\n".join(lines)
+    lines = [f"**Total solved: {len(items)}**", ""]
+    for track, name in TRACKS.items():
+        group = [m for m in items if m["track"] == track]
+        if group:
+            label = "Step" if track == "deep-path" else "#"
+            lines += [f"### {name}", "", *render_track(group, label), ""]
+    return "\n".join(lines).rstrip()
 
 
 def build_readme():
@@ -111,18 +129,25 @@ def cmd_readme(_):
 
 
 def cmd_new(args):
-    if args.difficulty not in DIFFICULTIES:
+    if args.difficulty and args.difficulty not in DIFFICULTIES:
         sys.exit(f"difficulty must be one of {DIFFICULTIES}")
+    if args.track == "problems" and not args.difficulty:
+        sys.exit("problems need a difficulty: -d easy|medium|hard")
     category = slugify(args.category).replace("_", "-")
-    path = ROOT / "solutions" / category / f"{args.id:04d}_{slugify(args.title)}.py"
+    link = args.link
+    if args.track == "problems":
+        folder = ROOT / "solutions" / category
+        link = link or f"https://www.deep-ml.com/problems/{args.id}"
+    else:
+        folder = ROOT / "solutions" / args.track / category
+    path = folder / f"{args.id:04d}_{slugify(args.title)}.py"
     if path.exists():
         sys.exit(f"Already exists: {path.relative_to(ROOT)}")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        TEMPLATE.format(id=args.id, title=args.title,
-                        difficulty=args.difficulty, category=category),
-        encoding="utf-8",
-    )
+    values = {"track": args.track, "id": args.id, "title": args.title,
+              "difficulty": args.difficulty, "category": category, "link": link}
+    header = "\n".join(f"{k}: {values[k]}" for k in FIELDS if values[k])
+    folder.mkdir(parents=True, exist_ok=True)
+    path.write_text(TEMPLATE.format(header=header), encoding="utf-8")
     print(f"Created {path.relative_to(ROOT)}")
     cmd_readme(args)
 
@@ -133,7 +158,7 @@ def cmd_test(_):
         r = subprocess.run([sys.executable, m["path"]], cwd=ROOT,
                            capture_output=True, text=True)
         status = "PASS" if r.returncode == 0 else "FAIL"
-        print(f"{status}  #{m['id']:<4} {m['path']}")
+        print(f"{status}  {m['track']:<9} {m['id']:<4} {m['path']}")
         if r.returncode:
             failed.append(m["path"])
             print("      " + (r.stderr.strip().splitlines() or ["?"])[-1])
@@ -154,10 +179,12 @@ def main():
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new", help="create a solution file from the template")
-    n.add_argument("id", type=int)
+    n.add_argument("id", type=int, help="problem number, or step number for deep-path")
     n.add_argument("title")
-    n.add_argument("-c", "--category", required=True)
-    n.add_argument("-d", "--difficulty", required=True)
+    n.add_argument("-c", "--category", required=True, help="topic, or unit for deep-path")
+    n.add_argument("-d", "--difficulty", help="easy | medium | hard (problems only)")
+    n.add_argument("-t", "--track", choices=list(TRACKS), default="problems")
+    n.add_argument("-l", "--link", help="page URL (optional)")
     n.set_defaults(func=cmd_new)
     for name, fn in [("readme", cmd_readme), ("test", cmd_test), ("check", cmd_check)]:
         sub.add_parser(name).set_defaults(func=fn)

@@ -9,19 +9,20 @@ The goal is to understand every algorithm by building it myself. Each solution e
 ## Progress
 
 <!-- PROGRESS:START -->
-**Total solved: 1**
+**Total solved: 2**
 
 ### Deep-Path
 
-**Solved: 1**
+**Solved: 2**
 
 | Category | Solved |
 | --- | --- |
-| vectors-and-matrices | 1 |
+| vectors-and-matrices | 2 |
 
 | Step | Title | Category | Solution |
 | --- | --- | --- | --- |
 | 7 | As the crow flies | vectors-and-matrices | [code](solutions/deep-path/vectors-and-matrices/0007_as_the_crow_flies.py) |
+| 13 | Match score | vectors-and-matrices | [code](solutions/deep-path/vectors-and-matrices/0013_match_score.py) |
 <!-- PROGRESS:END -->
 
 ## Repo layout

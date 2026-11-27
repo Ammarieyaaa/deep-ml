@@ -17,12 +17,13 @@ each with a short explanation of the idea in my own words.
 ## 📈 Progress
 
 <!-- PROGRESS:START -->
-**Deep-Path**: 2 solved
+**Deep-Path**: 3 solved
 
 | Step | Problem | Topic | Code |
 | :-- | :-- | :-- | :-- |
 | 7 | As the crow flies | Vectors and matrices | [🐍 view](solutions/deep-path/vectors-and-matrices/0007_as_the_crow_flies.py) |
 | 13 | Match score | Vectors and matrices | [🐍 view](solutions/deep-path/vectors-and-matrices/0013_match_score.py) |
+| 14 | Score every movie at once | Vectors and matrices | [🐍 view](solutions/deep-path/vectors-and-matrices/0014_score_every_movie_at_once.py) |
 <!-- PROGRESS:END -->
 
 ## 📂 What's inside
